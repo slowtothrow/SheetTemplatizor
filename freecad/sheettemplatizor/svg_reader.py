@@ -8,7 +8,8 @@ import math
 import os
 import re
 from typing import List, Optional, Tuple
-import xml.etree.ElementTree as ET
+# Parsing is guarded against entity expansion by _parse_svg_root.
+import xml.etree.ElementTree as ET  # nosec B405
 
 from .model import TemplateModel, classify_dasharray, parse_dasharray_mm
 
@@ -19,6 +20,7 @@ _LENGTH_RE = re.compile(r"^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s*([a-
 _TRANSFORM_RE = re.compile(r"([a-zA-Z]+)\s*\(([^)]*)\)")
 _NUM_RE = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")
 _PATH_TOKEN_RE = re.compile(r"[MmLlHhVvZzCcSsQqTtAa]|[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")
+_PATH_ARITY = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "T": 2, "A": 7}
 
 _IGNORED_TAGS = {
     "metadata",
@@ -200,6 +202,15 @@ def _parse_path_polylines(d_attr: str) -> Tuple[List[List[Tuple[float, float]]],
                 flush()
                 continue
         if not cmd:
+            break
+        # Malformed data (e.g. "670..5" splits into two numbers) stops the path at the error,
+        # matching how browsers and TechDraw render it, instead of failing the whole template.
+        arity = _PATH_ARITY.get(cmd.upper())
+        if arity is None:
+            idx += 1
+            continue
+        operands = tokens[idx : idx + arity]
+        if len(operands) < arity or any(is_cmd(op) for op in operands):
             break
 
         if cmd in ("M", "m"):
@@ -383,9 +394,24 @@ def _parse_line_style(raw_dasharray: Optional[str], scale_mm: float) -> Tuple[st
     return style, formatted
 
 
+class UnsupportedSVGError(ValueError):
+    """Raised for SVG content that SheetTemplatizor refuses to parse."""
+
+
+def _parse_svg_root(svg_text: str) -> ET.Element:
+    # Entity declarations enable "billion laughs" expansion attacks and are never used by
+    # TechDraw templates, so refuse them before handing the text to the XML parser.
+    if "<!ENTITY" in svg_text:
+        raise UnsupportedSVGError(
+            "This SVG declares XML entities, which SheetTemplatizor does not support. "
+            "Re-save it as a plain SVG (for example, Inkscape's 'Plain SVG') and try again."
+        )
+    return ET.fromstring(svg_text)  # nosec B314
+
+
 def from_svg(svg_text: str, name: str = "Untitled template") -> ImportResult:
     """Parse a TechDraw SVG string into a TemplateModel plus any import warnings."""
-    root = ET.fromstring(svg_text)
+    root = _parse_svg_root(svg_text)
     warnings: List[str] = []
 
     raw_w = root.attrib.get("width")

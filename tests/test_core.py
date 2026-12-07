@@ -9,7 +9,12 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
 from freecad.sheettemplatizor import freecad_commands as fc_cmds
 from freecad.sheettemplatizor.model import TemplateModel, dash_pattern_mm
-from freecad.sheettemplatizor.svg_reader import from_svg, load_template_for_path
+from freecad.sheettemplatizor.svg_reader import (
+    UnsupportedSVGError,
+    _parse_path_polylines,
+    from_svg,
+    load_template_for_path,
+)
 from freecad.sheettemplatizor.svg_writer import to_svg
 from freecad.sheettemplatizor.units import (
     UnitPreferences,
@@ -107,6 +112,18 @@ class CoreTests(unittest.TestCase):
         reparsed = from_svg(written, name="ANSI_Test")
         self.assertEqual(reparsed.model.fields[0].label, "DrawingTitle")
         self.assertEqual(reparsed.model.items[-1].text, "Main Title")
+
+    def test_svg_with_entity_declarations_is_refused(self):
+        svg = """<?xml version="1.0"?>
+        <!DOCTYPE svg [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;">]>
+        <svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm"><text>&b;</text></svg>"""
+        with self.assertRaises(UnsupportedSVGError):
+            from_svg(svg)
+
+    def test_malformed_path_stops_at_error_instead_of_failing(self):
+        # Mirrors FreeCAD 26.3's Catalan ISO templates, which contain "670..5".
+        polylines, _ = _parse_path_polylines("m 0,0 10,0 m 1179,670..5 h 5")
+        self.assertEqual(polylines, [[(0.0, 0.0), (10.0, 0.0)]])
 
     def test_load_template_for_path_prefers_sidecar_json(self):
         model = TemplateModel(name="CustomSheet", width=420.0, height=297.0)

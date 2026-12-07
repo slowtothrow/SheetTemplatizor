@@ -19,6 +19,7 @@ try:
 except ImportError:  # pragma: no cover - headless non-FreeCAD tests
     FreeCADGui = None  # type: ignore[assignment]
 
+from ._log import log_ignored
 from .model import TemplateModel
 from .svg_reader import load_template_for_path
 from .svg_writer import to_svg
@@ -118,8 +119,8 @@ def get_last_template_dir(document: Any = None) -> str:
     if FreeCAD is not None and hasattr(FreeCAD, "getResourceDir"):
         try:
             candidates.append(os.path.join(FreeCAD.getResourceDir(), "Mod", "TechDraw", "Templates"))
-        except Exception:
-            pass
+        except Exception as exc:
+            log_ignored("locating FreeCAD's template folder", exc)
 
     for candidate in candidates:
         directory = _normalize_dir(candidate)
@@ -326,14 +327,14 @@ def _touch_and_refresh_gui(obj: Any) -> None:
     if hasattr(obj, "touch"):
         try:
             obj.touch()
-        except Exception:
-            pass
+        except Exception as exc:
+            log_ignored("marking object for recompute", exc)
     vo = getattr(obj, "ViewObject", None)
     if vo is not None and hasattr(vo, "update"):
         try:
             vo.update()
-        except Exception:
-            pass
+        except Exception as exc:
+            log_ignored("refreshing object display", exc)
 
 
 def _update_page_template(
@@ -359,8 +360,8 @@ def _update_page_template(
     if existing_path and _same_path(existing_path, svg_path):
         try:
             template.Template = ""
-        except Exception:
-            pass
+        except Exception as exc:
+            log_ignored("clearing cached template path", exc)
     template.Template = svg_path
 
     # Preserve sheet-customized editable text values for fields that were NOT edited in
@@ -382,8 +383,8 @@ def _update_page_template(
         if changed:
             try:
                 template.EditableTexts = merged
-            except Exception:
-                pass
+            except Exception as exc:
+                log_ignored("restoring sheet-specific field values", exc)
 
     _touch_and_refresh_gui(template)
     _touch_and_refresh_gui(page)
@@ -517,6 +518,21 @@ class OpenEditorCommand:
         )
         self._dialog.show()
 
+    @staticmethod
+    def _load_or_report(parent, page):
+        """Load a sheet's template, or tell the user why it can't be opened and return None."""
+        try:
+            return load_sheet_template(page)
+        except (OSError, SyntaxError, ValueError) as exc:  # ParseError is a SyntaxError
+            from .ui import QtWidgets
+
+            QtWidgets.QMessageBox.warning(
+                parent,
+                "SheetTemplatizor",
+                f"The template for sheet '{getattr(page, 'Label', page)}' could not be opened.\n\n{exc}",
+            )
+            return None
+
     def Activated(self):
         from .ui import NewTemplateDialog, SheetSelectionDialog, _dialog_exec
 
@@ -526,7 +542,10 @@ class OpenEditorCommand:
         selected_sheets = get_selected_sheets()
         if len(selected_sheets) == 1:
             page = selected_sheets[0]
-            model, template_path, warnings = load_sheet_template(page)
+            loaded = self._load_or_report(parent, page)
+            if loaded is None:
+                return
+            model, template_path, warnings = loaded
             self._open_editor(
                 parent,
                 page.Document,
@@ -550,7 +569,10 @@ class OpenEditorCommand:
 
             if selector.action == "open_sheet" and selector.selected_page is not None:
                 page = selector.selected_page
-                model, template_path, warnings = load_sheet_template(page)
+                loaded = self._load_or_report(parent, page)
+                if loaded is None:
+                    continue
+                model, template_path, warnings = loaded
                 self._open_editor(
                     parent,
                     page.Document,

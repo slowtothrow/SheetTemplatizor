@@ -5,4 +5,4 @@ from .model import TemplateModel
 from .units import UnitPreferences, parse_length, format_length
 
 __all__ = ["TemplateModel", "UnitPreferences", "parse_length", "format_length"]
-__version__ = "0.2.0"
+__version__ = "0.2.1"

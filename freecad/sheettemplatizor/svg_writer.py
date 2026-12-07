@@ -3,7 +3,8 @@
 
 from __future__ import annotations
 
-from xml.etree.ElementTree import Element, SubElement, tostring
+# Only builds XML output; nothing is parsed here.
+from xml.etree.ElementTree import Element, SubElement, tostring  # nosec B405
 
 from .model import dash_pattern_mm
 

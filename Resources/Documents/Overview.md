@@ -1,39 +1,33 @@
 # SheetTemplatizor
 
-Create and edit TechDraw SVG sheet templates in a graphical editor.
-Requires FreeCAD 26.3 or newer.
+Design and edit TechDraw drawing-sheet templates visually: borders, title blocks,
+and fill-in fields, all without leaving FreeCAD. Requires FreeCAD 26.3 or newer.
 
-![Graphical TechDraw template editor](https://raw.githubusercontent.com/slowtothrow/SheetTemplatizor/main/Resources/Media/template-editor.png)
+![The SheetTemplatizor editor showing a title block on a drawing sheet](https://raw.githubusercontent.com/slowtothrow/SheetTemplatizor/main/Resources/Media/template-editor.png)
 
 ## Tools
 
-- **Open Template Editor** opens the selected TechDraw page's template,
-  presents a sheet selector, or starts a new template.
-- **Canvas and item table** edits lines, polylines, rectangles, circles,
-  and text with selection, movement, resizing, and undo/redo.
-- **Fields** defines editable TechDraw text and autofill bindings.
-- **Units and grid** supports metric and decimal/fractional imperial input;
-  geometry stays in millimetres.
-- **Save / Save As New** writes an SVG and a JSON source sidecar.
-  Retain both files for continued editing.
-- **Apply Changes** updates the chosen document's TechDraw templates while
-  preserving applicable page-specific editable text.
+- **Open Template Editor**: edits the selected page's template, lets you pick a
+  page, or starts a new template.
+- **Canvas and item table**: draw lines, polylines, rectangles, circles, and text.
+  Move and resize them, with undo and redo.
+- **Fields**: editable text fields for TechDraw pages, optionally filled automatically.
+- **Units and grid**: millimetres or decimal/fractional inches, with a snapping grid.
+- **Save / Save As New**: saves an SVG template plus a companion file that keeps it editable.
+- **Apply Changes**: updates your TechDraw pages and keeps the text already
+  entered on each page.
 
-## Quick start
+## How to use it
 
-1. Select an existing TechDraw page or activate SheetTemplatizor.
-2. Choose **Open Template Editor**, then a sheet or a new template.
-3. Edit geometry and fields in the canvas/table.
-4. Save to your own template directory, not the FreeCAD installation directory.
-5. Apply to the intended sheets and inspect the result in TechDraw.
+1. Select a TechDraw page, or switch to SheetTemplatizor.
+2. Click **Open Template Editor** and pick a page or start a new template.
+3. Draw and arrange your border, title block, and fields.
+4. Save into your own templates folder.
+5. Click **Apply Changes**, then check the pages in TechDraw.
 
-## Important limits
+## Good to know
 
-This is a local release candidate, not an indexed community release.
-The importer supports a subset of SVG, not an arbitrary illustration format.
-Review import warnings before saving; use a copy of complex templates.
-Unsupported artwork may not survive regeneration.
-
-Applying to a page in a different document is rejected. Saving an SVG is a
-filesystem operation: FreeCAD Undo does not restore overwritten files.
-Timestamped backups are made when replacing existing templates.
+- Keep the `.svg` and `.json` files together so you can edit the template later.
+- Curves and complex artwork from other programs may be simplified. You'll see a
+  warning, so edit a copy of complex templates.
+- Overwriting a template makes a dated backup first. FreeCAD Undo doesn't undo saved files.
