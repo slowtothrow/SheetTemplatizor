@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+
+# Local planning documents
+ROADMAP.md
+SheetTemplatizorInitialPrompt.txt

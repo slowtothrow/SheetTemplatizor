@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<package format="1" xmlns="https://wiki.freecad.org/Package_Metadata">
+  <name>SheetTemplatizor</name>
+  <description>Graphical editor for FreeCAD TechDraw sheet templates.</description>
+  <icon>Resources/Icons/SheetTemplatizor.svg</icon>
+  <version>0.2.0</version>
+  <date>2026-12-07</date>
+  <maintainer email="slowtothrow@gmail.com">MDH</maintainer>
+  <license file="LICENSE">MIT</license>
+  <freecadmin>26.3.0</freecadmin>
+  <url type="repository" branch="main">https://github.com/slowtothrow/SheetTemplatizor</url>
+  <url type="readme">https://raw.githubusercontent.com/slowtothrow/SheetTemplatizor/main/Resources/Documents/Overview.md</url>
+  <url type="bugtracker">https://github.com/slowtothrow/SheetTemplatizor/issues</url>
+  <tag>techdraw</tag>
+  <tag>templates</tag>
+  <tag>svg</tag>
+  <tag>drafting</tag>
+  <content>
+    <workbench>
+      <name>SheetTemplatizor</name>
+      <icon>Resources/Icons/SheetTemplatizor.svg</icon>
+      <subdirectory>./</subdirectory>
+      <classname>SheetTemplatizorWorkbench</classname>
+    </workbench>
+  </content>
+</package>
